@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>PAINEL TRICK 1.0</title>
+    <style>
+        /* --- CONFIGURAÇÕES GERAIS --- */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Courier New', Courier, monospace;
+            -webkit-user-select: none;
+            user-select: none;
+            -webkit-touch-callout: none;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            background-color: #000000;
+            color: #00ff00;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            position: fixed;
+        }
+
+        #matrix-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        /* --- CONTAINER DO PAINEL --- */
+        .panel-container {
+            background: rgba(0, 0, 0, 0.92);
+            border: 2px solid #00ff00;
+            border-radius: 20px;
+            box-shadow: 0 0 25px rgba(0, 255, 0, 0.5), inset 0 0 15px rgba(0, 255, 0, 0.2);
+            width: 92%;
+            max-width: 360px;
+            padding: 30px 20px;
+            text-align: center;
+            z-index: 10;
+            transition: all 0.4s ease;
+        }
+
+        /* --- TELA DE CARREGAMENTO --- */
+        .warning-icon {
+            font-size: 3rem;
+            margin-bottom: 15px;
+            animation: piscar 0.6s infinite alternate;
+        }
+
+        .logo-text {
+            font-size: 1.8rem;
+            font-weight: bold;
+            letter-spacing: 3px;
+            text-shadow: 0 0 12px #00ff00;
+            margin-bottom: 8px;
+        }
+
+        .sub-text {
+            color: #666;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+        }
+
+        @keyframes piscar {
+            0% { opacity: 0.3; }
+            100% { opacity: 1; }
+        }
+
+        /* --- TELA DE LOGIN --- */
+        #login-content {
+            display: none;
+            flex-direction: column;
+            width: 100%;
+        }
+
+        .input-group {
+            text-align: left;
+            margin-bottom: 18px;
+        }
+
+        .input-group label {
+            font-size: 0.75rem;
+            display: block;
+            margin-bottom: 6px;
+            color: #00ff00;
+            font-weight: bold;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 12px;
+            background: rgba(0, 0, 0, 0.7);
+            border: 1px solid rgba(0, 255, 0, 0.5);
+            color: #fff;
+            border-radius: 10px;
+            outline: none;
+            font-size: 0.95rem;
+            font-family: monospace;
+            user-select: text;
+            -webkit-user-select: text;
+        }
+
+        .btn-connect {
+            width: 100%;
+            padding: 14px;
+            background: #00ff00;
+            color: #000;
+            border: none;
+            border-radius: 12px;
+            font-weight: bold;
+            font-size: 1rem;
+            cursor: pointer;
+            box-shadow: 0 0 15px rgba(0, 255, 0, 0.6);
+            text-transform: uppercase;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* --- INTERFACE DO MENU LADO A LADO --- */
+        #menu-content {
+            display: none;
+            width: 100%;
+            height: 350px;
+        }
+
+        .menu-layout {
+            display: flex;
+            width: 100%;
+            height: 100%;
+            gap: 12px;
+        }
+
+        /* Menu Esquerdo (Abas) */
+        .sidebar {
+            width: 38%;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            justify-content: flex-start;
+        }
+
+        .tab-btn {
+            width: 100%;
+            padding: 14px 5px;
+            background: rgba(0, 0, 0, 0.6);
+            border: 2px solid rgba(0, 255, 0, 0.2);
+            color: rgba(0, 255, 0, 0.6);
+            border-radius: 18px;
+            font-size: 0.75rem;
+            font-weight: bold;
+            cursor: pointer;
+            text-transform: uppercase;
+            transition: 0.2s;
+            letter-spacing: 1px;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .tab-btn.active {
+            border-color: #00ff00;
+            color: #00ff00;
+            background: rgba(0, 30, 0, 0.3);
+            box-shadow: 0 0 12px rgba(0, 255, 0, 0.3);
+        }
+
+        /* Área de Conteúdo Direita */
+        .content-area {
+            width: 62%;
+            background: rgba(0, 5, 0, 0.4);
+            border: 1px solid rgba(0, 255, 0, 0.2);
+            border-radius: 14px;
+            padding: 14px 10px;
+            overflow-y: auto;
+            text-align: left;
+        }
+
+        .tab-panel {
+            display: none;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .tab-panel.active {
+            display: flex;
+        }
+
+        .panel-header {
+            font-size: 0.85rem;
+            font-weight: bold;
+            border-bottom: 1px solid rgba(0, 255, 0, 0.2);
+            padding-bottom: 6px;
+            margin-bottom: 4px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            color: #00ff00;
+        }
+
+        /* --- COMPONENTES DO FORMULÁRIO --- */
+        .control-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(0, 20, 0, 0.4);
+            padding: 8px 10px;
+            border-radius: 10px;
+            border: 1px solid rgba(0, 255, 0, 0.1);
+        }
+
+        .control-label {
+            font-size: 0.75rem;
+            color: #ffffff;
+            font-weight: bold;
+        }
+
+        /* Estilo Switch Liga/Desliga */
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 36px;
+            height: 20px;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #222;
+            border: 1px solid #444;
+            transition: .3s;
+            border-radius: 20px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 12px;
+            width: 12px;
+            left: 3px;
+            bottom: 3px;
+            background-color: #666;
+            transition: .3s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider {
+            background-color: rgba(0, 255, 0, 0.2);
+            border-color: #00ff00;
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(16px);
+            background-color: #00ff00;
+            box-shadow: 0 0 8px #00ff00;
+        }
+
+        /* Estilo Bloco Avançado */
+        .advanced-box {
+            background: rgba(0, 20, 0, 0.4);
+            padding: 8px 10px;
+            border-radius: 10px;
+            border: 1px solid rgba(0, 255, 0, 0.1);
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .slider-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .custom-range {
+            flex-grow: 1;
+            accent-color: #00ff00;
+            cursor: pointer;
+            height: 4px;
+        }
+
+        .range-num {
+            font-size: 0.75rem;
+            color: #00ff00;
+            min-width: 24px;
+            text-align: right;
+        }
+
+        .custom-select {
+            width: 100%;
+            background: #000;
+            border: 1px solid rgba(0, 255, 0, 0.3);
+            color: #00ff00;
+            padding: 6px;
+            border-radius: 6px;
+            outline: none;
+            font-size: 0.75rem;
+            font-family: monospace;
+        }
+
+        /* --- BOTÕES GRANDES DE INJEÇÃO (ESTILO PRINT AZUL, MAS VERDE) --- */
+        .inject-btn {
+            width: 100%;
+            padding: 12px;
+            background: rgba(0, 255, 0, 0.15);
+            border: 2px solid #00ff00;
+            color: #00ff00;
+            font-size: 0.8rem;
+            font-weight: bold;
+            border-radius: 12px;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            box-shadow: 0 0 10px rgba(0, 255, 0, 0.2);
+            transition: all 0.2s ease;
+            margin-top: 4px;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .inject-btn:active {
+            background: #00ff00;
+            color: #000;
+            box-shadow: 0 0 18px rgba(0, 255, 0, 0.6);
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="matrix-canvas"></canvas>
+
+    <div class="panel-container" id="main-card">
+        
+        <div id="splash-content">
+            <div class="warning-icon">⚠</div>
+            <div class="logo-text">PAINEL TRICK</div>
+            <div class="sub-text" id="status-text">HACKING SEQUENCE INITIATED...</div>
+        </div>
+
+        <div id="login-content">
+            <div class="logo-text" style="margin-bottom: 2px;">PAINEL TRICK</div>
+            <div class="sub-text" style="margin-bottom: 25px; color: #444;">VERSION 1.0</div>
+
+            <div class="input-group">
+                <label>USUÁRIO / KEY</label>
+                <input type="text" id="input-key" placeholder="Digite sua licença..." autocomplete="off" autocapitalize="none">
+            </div>
+            
+            <div class="input-group">
+                <label>SENHA</label>
+                <input type="password" id="input-pass" placeholder="••••••••">
+            </div>
+
+            <button type="button" class="btn-connect" onclick="validarAcesso()" ontouchstart="validarAcesso()">CONECTAR</button>
+        </div>
+
+        <div id="menu-content">
+            <div class="menu-layout">
+                
+                <div class="sidebar">
+                    <button class="tab-btn active" onclick="alterarAba(event, 'panel-aimbot')" ontouchstart="alterarAba(event, 'panel-aimbot')">Aimbot</button>
+                    <button class="tab-btn" onclick="alterarAba(event, 'panel-otim')" ontouchstart="alterarAba(event, 'panel-otim')">Otim.</button>
+                    <button class="tab-btn" onclick="alterarAba(event, 'panel-bypass')" ontouchstart="alterarAba(event, 'panel-bypass')">Bypass</button>
+                    <button class="tab-btn" onclick="alterarAba(event, 'panel-inject')" ontouchstart="alterarAba(event, 'panel-inject')">Injetar</button>
+                </div>
+
+                <div class="content-area">
+                    
+                    <div id="panel-aimbot" class="tab-panel active">
+                        <div class="panel-header">Aimbot</div>
+                        
+                        <div class="control-row">
+                            <span class="control-label">AimHs</span>
+                            <label class="switch"><input type="checkbox"><span class="slider"></span></label>
+                        </div>
+
+                        <div class="control-row">
+                            <span class="control-label">NoRecoil</span>
+                            <label class="switch"><input type="checkbox"><span class="slider"></span></label>
+                        </div>
+
+                        <div class="control-row">
+                            <span class="control-label">Precisão Full</span>
+                            <label class="switch"><input type="checkbox"><span class="slider"></span></label>
+                        </div>
+
+                        <div class="advanced-box">
+                            <span class="control-label">Aimfov</span>
+                            <div class="slider-wrapper">
+                                <input type="range" class="custom-range" min="0" max="100" value="50" oninput="ajustarValorFov(this.value)">
+                                <span class="range-num" id="fov-display">50</span>
+                            </div>
+                        </div>
+
+                        <div class="advanced-box">
+                            <span class="control-label">Local do Alvo</span>
+                            <select class="custom-select">
+                                <option value="cabeça">Cabeça</option>
+                                <option value="pescoço">Pescoço</option>
+                                <option value="peito">Peito</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div id="panel-otim" class="tab-panel">
+                        <div class="panel-header">Otimização</div>
+
+                        <div class="control-row">
+                            <span class="control-label">Otimizar Jogo</span>
+                            <label class="switch"><input type="checkbox"><span class="slider"></span></label>
+                        </div>
+
+                        <div class="control-row">
+                            <span class="control-label">Remover inputlag</span>
+                            <label class="switch"><input type="checkbox"><span class="slider"></span></label>
+                        </div>
+
+                        <div class="advanced-box">
+                            <span class="control-label">Travar FPS</span>
+                            <select class="custom-select">
+                                <option value="30">30 FPS</option>
+                                <option value="60">60 FPS</option>
+                                <option value="90">90 FPS</option>
+                                <option value="120">120 FPS</option>
+                            </select>
+                        </div>
+
+                        <div class="advanced-box">
+                            <span class="control-label">Deslize de tela</span>
+                            <div class="slider-wrapper">
+                                <input type="range" class="custom-range" min="0" max="100" value="50" oninput="ajustarValorDeslize(this.value)">
+                                <span class="range-num" id="deslize-display">50</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="panel-bypass" class="tab-panel">
+                        <div class="panel-header">Bypass</div>
+                        
+                        <div class="control-row">
+                            <span class="control-label">BYPASS?</span>
+                            <label class="switch"><input type="checkbox"><span class="slider"></span></label>
+                        </div>
+                    </div>
+
+                    <div id="panel-inject" class="tab-panel">
+                        <div class="panel-header">Injetar</div>
+
+                        <div class="advanced-box">
+                            <span class="control-label">Dispositivo</span>
+                            <select class="custom-select">
+                                <option value="android">Android</option>
+                                <option value="ios">iOS</option>
+                            </select>
+                        </div>
+
+                        <button type="button" class="inject-btn" onclick="executarInjecao('Normal')">✦ Injetar no FF</button>
+                        <button type="button" class="inject-btn" onclick="executarInjecao('Max')">❄ Injetar no FF Max</button>
+                    </div>
+
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- MATRIX BACKGROUND ---
+        const canvas = document.getElementById('matrix-canvas');
+        const ctx = canvas.getContext('2d');
+        function ajustarCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+        ajustarCanvas();
+
+        const letras = "A@B#C$D%E&F*G?H1I2J3K4L5M6N7O8P9Q0RSTUVWXYZ";
+        const listaLetras = letras.split(""); const tamanhoFonte = 14; 
+        let colunas = canvas.width / tamanhoFonte;
+        let gotas = Array(Math.floor(colunas)).fill(0).map(() => Math.floor(Math.random() * (canvas.height / tamanhoFonte)));
+        
+        setInterval(() => {
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.06)'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.font = 'bold ' + tamanhoFonte + 'px monospace';
+            for (let i = 0; i < gotas.length; i++) {
+                const caractere = listaLetras[Math.floor(Math.random() * listaLetras.length)];
+                ctx.fillStyle = Math.random() > 0.95 ? '#b3ffb3' : '#00ff00';
+                ctx.fillText(caractere, i * tamanhoFonte, gotas[i] * tamanhoFonte);
+                if (gotas[i] * tamanhoFonte > canvas.height && Math.random() > 0.98) gotas[i] = 0;
+                gotas[i]++;
+            }
+        }, 30);
+
+        // --- TRANSIÇÃO ---
+        setTimeout(() => { document.getElementById('status-text').innerText = "ACCESS GRANTED. OPENING..."; }, 1200);
+        setTimeout(() => {
+            document.getElementById('splash-content').style.display = 'none';
+            document.getElementById('login-content').style.display = 'flex';
+        }, 2000);
+
+        // --- LOGIN ---
+        let bloqueioClique = false;
+        function validarAcesso(e) {
+            if (e) e.preventDefault();
+            if (bloqueioClique) return;
+            bloqueioClique = true;
+
+            const usuario = document.getElementById('input-key').value.toLowerCase().trim();
+            const senha = document.getElementById('input-pass').value.trim();
+
+            if (usuario === "trick" && senha === "10") {
+                document.getElementById('login-content').style.display = 'none';
+                const card = document.getElementById('main-card');
+                card.style.maxWidth = '440px'; 
+                document.getElementById('menu-content').style.display = 'flex';
+            } else { 
+                alert("❌ Credenciais Incorretas."); 
+            }
+            setTimeout(() => { bloqueioClique = false; }, 600);
+        }
+
+        // --- ABAS ---
+        function alterarAba(evt, idPainel) {
+            if (evt) evt.preventDefault();
+            const paineis = document.getElementsByClassName('tab-panel');
+            for (let i = 0; i < paineis.length; i++) paineis[i].classList.remove('active');
+            const botoes = document.getElementsByClassName('tab-btn');
+            for (let i = 0; i < botoes.length; i++) botoes[i].classList.remove('active');
+            
+            document.getElementById(idPainel).classList.add('active');
+            if (evt && evt.currentTarget) evt.currentTarget.classList.add('active');
+        }
+
+        // --- ATUALIZAR EXIBIÇÃO DOS SLIDERS ---
+        function ajustarValorFov(valor) {
+            document.getElementById('fov-display').innerText = valor;
+        }
+        function ajustarValorDeslize(valor) {
+            document.getElementById('deslize-display').innerText = valor;
+        }
+
+        // --- FUNÇÃO DO BOTÃO DE INJETAR ---
+        function executarInjecao(tipo) {
+            alert("Módulos preparados para o Free Fire " + tipo + "!");
+        }
+
+        window.addEventListener('resize', () => {
+            ajustarCanvas();
+            colunas = canvas.width / tamanhoFonte;
+            if (gotas.length < colunas) {
+                gotas = Array(Math.floor(colunas)).fill(0).map(() => Math.floor(Math.random() * (canvas.height / tamanhoFonte)));
+            }
+        });
+    </script>
+</body>
+                                                                  </html>
+                                                                  
